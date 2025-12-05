@@ -16,4 +16,8 @@ public interface IUserManager {
     void showAllUsers();
     void showAllCustomers();
     void showEmployeesByRole(String Role);
+
+    // --- MỚI: Ghi đọc File ---
+    void saveToFile(String fileName);
+    void loadFromFile(String fileName);
 }

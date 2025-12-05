@@ -31,14 +31,21 @@ public class Employee extends User implements ISalary {
     public double tinhLuong() {
         double luong = (LuongCoBan * SoNgayCong) + PhuCap;
         // Logic mở rộng: Nếu là Quản lý thì thưởng thêm 10% (Ví dụ)
-        if (this.ChucVu.equalsIgnoreCase("Quan Ly") || this.ChucVu.equalsIgnoreCase("Manager")) {
+        // Hàm .equalsIgnoreCase để bắt cả: "Quản Lý", "quản lý", "QUẢN LÝ"...
+        if ("Quản lý".equalsIgnoreCase(this.ChucVu) || "Quan Ly".equalsIgnoreCase(this.ChucVu)) {
             luong += luong * 0.1;
         }
         return luong;
     }
-
+    // [Employee.java]
+    @Override
+    public String getFileLine() {
+        // Định dạng: Employee,ID,Tên,SĐT,CCCD,Email,ChứcVụ,LươngCB,NgàyCông,PhụCấp
+        return "Nhân viên," + getUserId() + "," + getUserName() + "," + getPhone() + "," + 
+            getSoCCCD() + "," + getEmail() + "," + ChucVu + "," + LuongCoBan + "," + SoNgayCong + "," + PhuCap;
+    }
     @Override
     public String toString() {
-        return super.toString() + String.format(" | SoCCCD: %-13s | Email: %-10s | ChucVu: %-10s | Luong: %,.0f VNĐ", getSoCCCD(), getEmail(), ChucVu, tinhLuong());
+        return super.toString() + String.format(" | SoCCCD: %-13s | Email: %-15s | ChucVu: %-10s | Luong: %,.0f VNĐ", getSoCCCD(), getEmail(), ChucVu, tinhLuong());
     }
 }

@@ -5,9 +5,15 @@ public class Main {
     private static Scanner sc = new Scanner(System.in);
     private static IUserManager manager = new UserManagerImp();
 
+    private static final String FILE_NAME = "dulieu_users.txt";
     public static void main(String[] args) {
-        // Nạp dữ liệu mẫu
-        Dulieumau();
+        // THÊM: 1. Tải dữ liệu cũ
+        manager.loadFromFile(FILE_NAME);
+
+        // Nạp dữ liệu mẫu (Chỉ nạp nếu chưa có dữ liệu cũ)
+        if (manager.countUsers() == 0) {
+             Dulieumau();
+        }
 
         int choice = 0;
         do {
@@ -21,6 +27,9 @@ public class Main {
             System.out.println("7. Hiển thị tất cả (Nhân viên + Khách hàng)");
             System.out.println("8. Hiển thị Khách hàng");
             System.out.println("9. Lọc Nhân viên theo chức vụ");
+            // --- Đọc/Ghi files ---
+            System.out.println("10. Lưu dữ liệu (Save)");
+            System.out.println("11. Tải lại dữ liệu (Reload)");
             System.out.println("0. Thoát");
             System.out.print("Chọn chức năng: ");
             
@@ -45,27 +54,44 @@ public class Main {
                     String role = sc.nextLine();
                     manager.showEmployeesByRole(role.isEmpty() ? null : role);
                     break;
-                case 0: System.out.println("Kết thúc chương trình."); break;
+                case 10: 
+                    manager.saveToFile(FILE_NAME);
+                    // Thông báo manager.saveToFile đã in rồi, nhưng thêm dòng này cho rõ
+                    System.out.println("(Đã thực hiện lệnh lưu thủ công)");
+                    break;
+                case 11:
+                    System.out.println("Cảnh báo: Dữ liệu hiện tại chưa lưu sẽ bị mất khi tải lại file.");
+                    System.out.print("Bạn có chắc không? (y/n): ");
+                    String confirm = sc.nextLine();
+                    if (confirm.equalsIgnoreCase("y")) {
+                        manager.loadFromFile(FILE_NAME);
+                    }
+                    break;
+                // -----------------------
+                case 0:
+                    manager.saveToFile(FILE_NAME);
+                    System.out.println("Kết thúc chương trình."); break;
                 default: System.out.println("Sai chức năng!");
             }
         } while (choice != 0);
     }
 
+
     // --- Các hàm phụ trợ ---
 
     private static void themNhanVien() {
-        System.out.print("Nhập ID: ");
+        System.out.print("Nhập ID nhân viên (QLxx hoặc NVxx): ");
         String id = sc.nextLine();
         if(manager.searchUserById(id) != null) {
             System.out.println("ID đã tồn tại!");
             return;
         }
         System.out.print("Tên nhân viên: ");
-        String ten = sc.nextLine();
-        System.out.print("SĐT: ");
-        String sdt = sc.nextLine();
-        System.out.print("Số CCCD: ");
-        String cccd = sc.nextLine();
+        String ten = sc.nextLine().trim();
+
+        String sdt = nhapSdtChuan();   
+        String cccd = nhapCccdChuan();
+
         System.out.print("Email: ");
         String email = sc.nextLine();
         System.out.print("Chức vụ: ");
@@ -88,18 +114,18 @@ public class Main {
     }
 
     private static void themKhachHang() {
-        System.out.print("Nhập ID Khách hàng: ");
+        System.out.print("Nhập ID Khách hàng (KHxx): ");
         String id = sc.nextLine();
         if(manager.searchUserById(id) != null) {
             System.out.println("ID đã tồn tại!");
             return;
         }
         System.out.print("Tên Khách Hàng: ");
-        String ten = sc.nextLine();
-        System.out.print("SĐT: ");
-        String sdt = sc.nextLine();
-        System.out.print("Số CCCD: ");
-        String cccd = sc.nextLine();
+        String ten = sc.nextLine().trim();
+
+        String sdt = nhapSdtChuan();   
+        String cccd = nhapCccdChuan();
+
         System.out.print("Email: ");
         String email = sc.nextLine();
         System.out.print("Hạng thành viên: ");
@@ -117,12 +143,19 @@ public class Main {
     }
 
     private static void timKiemTen() {
-        System.out.print("Nhập tên: ");
+        System.out.print("Nhập tên cần tìm: ");
         List<User> list = manager.searchUserByName(sc.nextLine());
         if(list.isEmpty())
-            System.out.println("Không tìm thấy!");
-        else
-            list.forEach(System.out::println);
+            System.out.println("Không tìm thấy tên cần tìm!");
+        else {
+            System.out.println("\n--- KẾT QUẢ TÌM KIẾM (" + list.size() + ") ---");
+            int stt = 1; // Khởi tạo biến đếm
+            for (User u : list) {
+                // In ra số thứ tự: 1. ID... | 2. ID...
+                System.out.println(stt++ + ". " + u.toString());
+            }
+            System.out.println("---------------------------");
+        }
     }
 
 private static void capNhatUser() {
@@ -168,76 +201,80 @@ private static void capNhatUser() {
                 System.out.println("Vui lòng nhập số!");
                 continue;
             }
-
-            switch (choice) {
-                case 1:
-                    System.out.print("Nhập Tên mới: ");
-                    user.setUserName(sc.nextLine());
-                    break;
-                case 2:
-                    System.out.print("Nhập SĐT mới: ");
-                    user.setPhone(sc.nextLine());
-                    break;
-                case 3:
-                    System.out.print("Nhập CCCD mới: ");
-                    user.setSoCCCD(sc.nextLine());
-                    break;
-                case 4:
-                    System.out.print("Nhập Email mới: ");
-                    user.setEmail(sc.nextLine());
-                    break;
-                
-                // --- XỬ LÝ RIÊNG CHO NHÂN VIÊN ---
-                case 5:
-                    if (user instanceof Employee) {
-                        System.out.print("Nhập Chức vụ mới: ");
-                        ((Employee) user).setChucVu(sc.nextLine());
-                    } else if (user instanceof Customer) {
-                        System.out.print("Nhập Hạng thành viên mới: ");
-                        ((Customer) user).setMembershipLevel(sc.nextLine());
-                    }
-                    break;
-                case 6:
-                    if (user instanceof Employee) {
-                        try {
-                            System.out.print("Nhập Lương cơ bản mới: ");
-                            ((Employee) user).setLuongCoBan(Double.parseDouble(sc.nextLine()));
-                        } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
-                    } else System.out.println("Lựa chọn không hợp lệ!");
-                    break;
-                case 7:
-                    if (user instanceof Employee) {
-                        try {
-                            System.out.print("Nhập Số ngày công mới: ");
-                            ((Employee) user).setSoNgayCong(Integer.parseInt(sc.nextLine()));
-                        } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
-                    } else System.out.println("Lựa chọn không hợp lệ!");
-                    break;
-                case 8:
-                    if (user instanceof Employee) {
-                        try {
-                            System.out.print("Nhập Phụ cấp mới: ");
-                            ((Employee) user).setPhuCap(Double.parseDouble(sc.nextLine()));
-                        } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
-                    } else System.out.println("Lựa chọn không hợp lệ!");
-                    break;
+            try {
+                switch (choice) {
+                    case 1:
+                        System.out.print("Nhập Tên mới: ");
+                        user.setUserName(sc.nextLine());
+                        break;
+                    case 2:
+                        System.out.print("Nhập SĐT mới: ");
+                        user.setPhone(sc.nextLine()); 
+                        break;
+                    case 3:
+                        System.out.print("Nhập CCCD mới: ");
+                        user.setSoCCCD(sc.nextLine());
+                        break;
+                    case 4:
+                        System.out.print("Nhập Email mới: ");
+                        user.setEmail(sc.nextLine());
+                        break;
                     
-                case 0:
-                    isEditing = false;
-                    // Gọi hàm update của manager để xác nhận (dù object đã đổi trong bộ nhớ)
-                    manager.updateUser(user); 
-                    System.out.println("Đã cập nhật thành công!");
-                    break;
-                default:
-                    System.out.println("Lựa chọn không hợp lệ!");
-            }
-            
-            if (choice != 0) {
-                System.out.println("--> Đã sửa xong. Bạn có muốn sửa tiếp trường khác không?");
+                    // --- XỬ LÝ RIÊNG CHO NHÂN VIÊN ---
+                    case 5:
+                        if (user instanceof Employee) {
+                            System.out.print("Nhập Chức vụ mới: ");
+                            ((Employee) user).setChucVu(sc.nextLine());
+                        } else if (user instanceof Customer) {
+                            System.out.print("Nhập Hạng thành viên mới: ");
+                            ((Customer) user).setMembershipLevel(sc.nextLine());
+                        }
+                        break;
+                    case 6:
+                        if (user instanceof Employee) {
+                            try {
+                                System.out.print("Nhập Lương cơ bản mới: ");
+                                ((Employee) user).setLuongCoBan(Double.parseDouble(sc.nextLine()));
+                            } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
+                        } else System.out.println("Lựa chọn không hợp lệ!");
+                        break;
+                    case 7:
+                        if (user instanceof Employee) {
+                            try {
+                                System.out.print("Nhập Số ngày công mới: ");
+                                ((Employee) user).setSoNgayCong(Integer.parseInt(sc.nextLine()));
+                            } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
+                        } else System.out.println("Lựa chọn không hợp lệ!");
+                        break;
+                    case 8:
+                        if (user instanceof Employee) {
+                            try {
+                                System.out.print("Nhập Phụ cấp mới: ");
+                                ((Employee) user).setPhuCap(Double.parseDouble(sc.nextLine()));
+                            } catch (Exception e) { System.out.println("Lỗi: Nhập sai định dạng số!"); }
+                        } else System.out.println("Lựa chọn không hợp lệ!");
+                        break;
+                        
+                    case 0:
+                        isEditing = false;
+                        // Gọi hàm update của manager để xác nhận (dù object đã đổi trong bộ nhớ)
+                        manager.updateUser(user); 
+                        System.out.println("Đã cập nhật thành công!");
+                        break;
+                    default:
+                        System.out.println("Lựa chọn không hợp lệ!");
+                }
+                
+                if (choice != 0) {
+                    System.out.println("--> Đã sửa xong. Bạn có muốn sửa tiếp thông tin khác không?");
+                }
+            } catch (IllegalArgumentException e) {
+            // Nếu lỗi Validation xảy ra, code sẽ nhảy thẳng vào đây và BỎ QUA đoạn "Đã sửa xong" ở trên.
+            System.out.println(">>> CẬP NHẬT THẤT BẠI: " + e.getMessage());
+            System.out.println(">>> Vui lòng thử lại.");
             }
         }
     }
-
     private static void xoaUser() {
         System.out.print("Nhập ID muốn xóa: ");
         if(manager.deleteUser(sc.nextLine()))
@@ -245,11 +282,49 @@ private static void capNhatUser() {
         else
             System.out.println("Xóa thất bại (ID không tồn tại).");
     }
+    // Hàm phụ trợ: Nhập SĐT có vòng lặp kiểm tra ngay lập tức
+    private static String nhapSdtChuan() {
+        while (true) {
+            System.out.print("Nhập SĐT: ");
+            String sdt = sc.nextLine().trim();
+            try {
+                // MẤU CHỐT: Gọi hàm kiểm tra tĩnh của User
+                // Nếu sai, nó sẽ ném lỗi xuống catch ngay lập tức.
+                // Nếu đúng, nó chạy tiếp xuống dòng return.
+                User.validatePhone(sdt); 
+                
+                return sdt; // Dữ liệu chuẩn rồi, trả về thôi
+                
+            } catch (IllegalArgumentException e) {
+                // Hứng lỗi từ User và in ra, kèm yêu cầu nhập lại
+                System.out.println("--> " + e.getMessage() + " Vui lòng nhập lại!");
+            }
+        }
+    }
 
+    // Hàm phụ trợ: Nhập CCCD có vòng lặp kiểm tra
+    private static String nhapCccdChuan() {
+        while (true) {
+            System.out.print("Nhập CCCD: ");
+            String cccd = sc.nextLine().trim();
+            try {
+                // MẤU CHỐT: Gọi hàm kiểm tra tĩnh của User
+                // Nếu sai, nó sẽ ném lỗi xuống catch ngay lập tức.
+                // Nếu đúng, nó chạy tiếp xuống dòng return.
+                User.validateCCCD(cccd); 
+                
+                return cccd; // Dữ liệu chuẩn rồi, trả về thôi
+                
+            } catch (IllegalArgumentException e) {
+                // Hứng lỗi từ User và in ra, kèm yêu cầu nhập lại
+                System.out.println("--> " + e.getMessage() + " Vui lòng nhập lại!");
+            }
+        }
+    }
     private static void Dulieumau() {
-        manager.addUser(new Employee("QL01", "Nguyen Van A", "0901123456", "11111111", "a@email", "Quản Lý", 750000, 26, 400000));
-        manager.addUser(new Employee("NV01", "Tran Thi B", "0902456789", "222222222", "b@email", "Nhân Viên", 500000, 24, 200000));
-        manager.addUser(new Customer("KH01", "Le Van C", "0903789123", "3333333333", "c@email", "Vàng"));
-        manager.addUser(new Customer("KH02", "Phan Cao Tien", "0903123456", "4444444", "d@email", "Bạc"));
+        manager.addUser(new Employee("QL01", "Nguyen Van A", "0901123456", "111222333444", "a@email", "Quản Lý", 750000, 26, 400000));
+        manager.addUser(new Employee("NV01", "Tran Thi B", "0902456789", "222333444555", "b@email", "Nhân Viên", 500000, 24, 200000));
+        manager.addUser(new Customer("KH01", "Le Van C", "0903789123", "333444555666", "c@email", "Vàng"));
+        manager.addUser(new Customer("KH02", "Phan Cao Tien", "0903123456", "444555666777", "d@email", "Bạc"));
     }
 }
